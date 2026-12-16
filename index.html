@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ish kunlarim">
+<title>Ish kunlarim</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#121214;--ink:#f2f2f4;--muted:#8e8e93;--line:#2a2a2e;--green:#30d158;--yellow:#ffc63a;--red:#ff5c55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);padding:env(safe-area-inset-top) 15px calc(22px + env(safe-area-inset-bottom))}
+.app{max-width:520px;margin:0 auto}.top{padding:22px 3px 16px;display:flex;justify-content:space-between;align-items:center}.top h1{font-size:25px;margin:0;font-weight:800;letter-spacing:-.5px}.sub{font-size:13px;color:var(--muted);margin-top:5px}.today{background:#1f1f23;border-radius:14px;padding:9px 12px;font-size:12px;font-weight:700}
+.card{background:var(--card);border-radius:20px;padding:17px;margin:0 0 14px;box-shadow:0 5px 20px #0000;border:1px solid #232327}
+.monthrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.monthrow strong{font-size:18px}.nav{border:0;background:#222226;border-radius:11px;width:37px;height:37px;font-size:22px;color:#d8d8dc}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{border-radius:14px;padding:12px 9px;background:#1c1c1f}.stat b{font-size:25px;display:block;line-height:1.1}.stat span{font-size:11px;color:var(--muted);display:block;margin-top:6px}.stat.full b{color:var(--green)}.stat.half b{color:var(--yellow)}.stat.off b{color:var(--red)}
+.sectiontitle{font-size:15px;font-weight:800;margin:0 0 12px}.dateLine{display:flex;gap:10px;align-items:center;margin-bottom:14px}.dateLine input{font:inherit;border:1px solid var(--line);border-radius:12px;padding:12px;flex:1;min-width:0;color:var(--ink);background:#1c1c1f}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.action{border:1px solid transparent;border-radius:14px;padding:13px 5px;font-size:12px;font-weight:800;background:#1f1f23;color:var(--ink);min-height:75px}.action .dot{display:block;width:11px;height:11px;border-radius:50%;margin:0 auto 8px}.action.full{background:#0f2a17;color:#4ade80}.action.half{background:#2d2509;color:#fbbf24}.action.off{background:#321213;color:#ff7b75}.action:active{transform:scale(.98)}
+.action.selected{outline:2px solid currentColor;outline-offset:1px}
+.calendarHead{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:8px}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{aspect-ratio:1;border:0;border-radius:11px;background:#1f1f23;color:#d8d8dc;font-size:13px;font-weight:650;position:relative}.day.muted{opacity:.32}.day.today{box-shadow:inset 0 0 0 2px #d8d8dc}.day.full{background:#123b1e;color:#4ade80}.day.half{background:#443508;color:#fbbf24}.day.off{background:#4a1718;color:#ff7b75}.day.chosen{outline:2px solid #f2f2f4;outline-offset:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:13px;color:var(--muted);font-size:11px}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.history{display:flex;flex-direction:column;gap:0}.entry{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}.entry:last-child{border-bottom:0}.entry strong{font-size:13px}.entry small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.pill{font-size:11px;font-weight:800;padding:7px 10px;border-radius:20px;white-space:nowrap}.pill.full{background:#123b1e;color:#4ade80}.pill.half{background:#443508;color:#fbbf24}.pill.off{background:#4a1718;color:#ff7b75}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 5px}.foot{text-align:center;color:#6e6e73;font-size:11px;padding:8px 0 16px}
+button{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top"><div><h1>Ish kunlarim</h1><div class="sub">Ish va dam olish kunlaringiz hisobi</div></div><div class="today" id="todayLabel">BUGUN</div></header>
+ <section class="card">
+  <div class="monthrow"><button class="nav" id="prev" aria-label="Oldingi oy">‹</button><strong id="monthTitle"></strong><button class="nav" id="next" aria-label="Keyingi oy">›</button></div>
+  <div class="stats">
+   <div class="stat full"><b id="fullCount">0</b><span>To‘liq kun</span></div>
+   <div class="stat half"><b id="halfCount">0</b><span>Yarim kun</span></div>
+   <div class="stat off"><b id="offCount">0</b><span>Dam oldim</span></div>
+  </div>
+ </section>
+ <section class="card">
+  <h2 class="sectiontitle">Sanani belgilang</h2>
+  <div class="dateLine"><input type="date" id="dateInput"><span id="selectedLabel" style="font-size:12px;color:var(--muted)"></span></div>
+  <div class="actions">
+   <button class="action full" data-status="full"><span class="dot" style="background:var(--green)"></span>To‘liq ishladim</button>
+   <button class="action half" data-status="half"><span class="dot" style="background:var(--yellow)"></span>Yarim kun</button>
+   <button class="action off" data-status="off"><span class="dot" style="background:var(--red)"></span>Dam oldim</button>
+  </div>
+ </section>
+ <section class="card">
+  <h2 class="sectiontitle">Kalendar</h2>
+  <div class="calendarHead"><span>Du</span><span>Se</span><span>Ch</span><span>Pa</span><span>Ju</span><span>Sh</span><span>Ya</span></div>
+  <div class="calendar" id="calendar"></div>
+  <div class="legend"><span><i style="background:var(--green)"></i>To‘liq</span><span><i style="background:var(--yellow)"></i>Yarim</span><span><i style="background:var(--red)"></i>Dam</span></div>
+ </section>
+ <section class="card">
+  <h2 class="sectiontitle">Tarix</h2>
+  <div class="history" id="history"></div>
+ </section>
+ <div class="foot">Ma’lumotlar ushbu qurilmada saqlanadi.</div>
+</div>
+<script>
+const KEY='ish-kunlarim-v1';
+let records={};
+try{records=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){records={}}
+const $=id=>document.getElementById(id);
+const now=new Date(); let view=new Date(now.getFullYear(),now.getMonth(),1);
+let selected=iso(now);
+function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function parse(s){let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function save(){localStorage.setItem(KEY,JSON.stringify(records))}
+function nice(s){return parse(s).toLocaleDateString('uz-UZ',{day:'numeric',month:'long',year:'numeric'})}
+function monthName(d){return d.toLocaleDateString('uz-UZ',{month:'long',year:'numeric'})}
+function render(){
+ $('todayLabel').textContent=now.toLocaleDateString('uz-UZ',{day:'numeric',month:'short'}).toUpperCase();
+ $('monthTitle').textContent=monthName(view);
+ $('dateInput').value=selected;
+ $('selectedLabel').textContent=nice(selected);
+ const vals=Object.entries(records).filter(([k])=>k.startsWith(`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}-`)).map(x=>x[1]);
+ $('fullCount').textContent=vals.filter(x=>x==='full').length;
+ $('halfCount').textContent=vals.filter(x=>x==='half').length;
+ $('offCount').textContent=vals.filter(x=>x==='off').length;
+ document.querySelectorAll('.action').forEach(b=>b.classList.toggle('selected',records[selected]===b.dataset.status));
+ const first=new Date(view.getFullYear(),view.getMonth(),1), start=(first.getDay()+6)%7;
+ const days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+ const prevDays=new Date(view.getFullYear(),view.getMonth(),0).getDate();
+ let cells='';
+ for(let i=0;i<42;i++){
+  let day, d, inMonth=true;
+  if(i<start){day=prevDays-start+i+1;d=new Date(view.getFullYear(),view.getMonth()-1,day);inMonth=false}
+  else if(i>=start+days){day=i-start-days+1;d=new Date(view.getFullYear(),view.getMonth()+1,day);inMonth=false}
+  else{day=i-start+1;d=new Date(view.getFullYear(),view.getMonth(),day)}
+  const key=iso(d), status=records[key]||'';
+  cells+=`<button class="day ${inMonth?'':'muted'} ${status} ${key===selected?'chosen':''} ${key===iso(now)?'today':''}" data-date="${key}">${day}</button>`;
+ }
+ $('calendar').innerHTML=cells;
+ const entries=Object.keys(records).filter(k=>k.startsWith(`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}-`)).sort((a,b)=>b.localeCompare(a));
+ const labels={full:'To‘liq ishladim',half:'Yarim kun ishladim',off:'Dam oldim'};
+ $('history').innerHTML=entries.length?entries.map(k=>`<div class="entry"><div><strong>${nice(k)}</strong><small>${parse(k).toLocaleDateString('uz-UZ',{weekday:'long'})}</small></div><span class="pill ${records[k]}">${labels[records[k]]}</span></div>`).join(''):'<div class="empty">Bu oy uchun hali belgi qo‘yilmagan.</div>';
+}
+$('dateInput').addEventListener('change',e=>{if(!e.target.value)return;selected=e.target.value;view=new Date(parse(selected).getFullYear(),parse(selected).getMonth(),1);render()});
+document.querySelectorAll('.action').forEach(b=>b.addEventListener('click',()=>{records[selected]=b.dataset.status;save();render()}));
+$('calendar').addEventListener('click',e=>{let b=e.target.closest('[data-date]');if(!b)return;selected=b.dataset.date;view=new Date(parse(selected).getFullYear(),parse(selected).getMonth(),1);render()});
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);selected=iso(view);render()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);selected=iso(view);render()};
+render();
+</script>
+</body>
+</html>
