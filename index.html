@@ -23,6 +23,13 @@
 .history{display:flex;flex-direction:column;gap:0}.entry{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}.entry:last-child{border-bottom:0}.entry strong{font-size:13px}.entry small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.pill{font-size:11px;font-weight:800;padding:7px 10px;border-radius:20px;white-space:nowrap}.pill.full{background:#123b1e;color:#4ade80}.pill.half{background:#443508;color:#fbbf24}.pill.off{background:#4a1718;color:#ff7b75}
 .empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 5px}.foot{text-align:center;color:#6e6e73;font-size:11px;padding:8px 0 16px}
 button{cursor:pointer}
+button:disabled{opacity:.2;cursor:default}
+.day{position:relative}.day.paid::after{content:"✓";position:absolute;top:2px;right:4px;font-size:9px}
+.payInfo{background:#1c1c1f;border-radius:14px;padding:13px;font-size:13px;line-height:1.6;margin-bottom:14px}.payInfo b{font-size:15px}
+.payLabel{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}
+.payBtn{border:0;border-radius:12px;padding:12px 15px;background:#123b1e;color:#4ade80;font:inherit;font-weight:800}
+.del{border:0;border-radius:12px;padding:8px 11px;background:#321213;color:#ff7b75;font-size:12px}
+.payMsg{font-size:12px;color:#ff7b75;margin:-6px 0 8px}
 </style>
 </head>
 <body>
@@ -49,7 +56,15 @@ button{cursor:pointer}
   <h2 class="sectiontitle">Kalendar</h2>
   <div class="calendarHead"><span>Du</span><span>Se</span><span>Ch</span><span>Pa</span><span>Ju</span><span>Sh</span><span>Ya</span></div>
   <div class="calendar" id="calendar"></div>
-  <div class="legend"><span><i style="background:var(--green)"></i>To‘liq</span><span><i style="background:var(--yellow)"></i>Yarim</span><span><i style="background:var(--red)"></i>Dam</span></div>
+  <div class="legend"><span><i style="background:var(--green)"></i>To‘liq</span><span><i style="background:var(--yellow)"></i>Yarim</span><span><i style="background:var(--red)"></i>Dam</span><span>✓ Ish haqi olingan</span></div>
+ </section>
+ <section class="card">
+  <h2 class="sectiontitle">Ish haqi</h2>
+  <div class="payInfo" id="payInfo"></div>
+  <label class="payLabel" for="payDate">Qaysi sanagacha ish haqi oldim?</label>
+  <div class="dateLine"><input type="date" id="payDate"><button class="payBtn" id="payBtn">Oldim</button></div>
+  <div class="payMsg" id="payMsg"></div>
+  <div class="history" id="payList"></div>
  </section>
  <section class="card">
   <h2 class="sectiontitle">Tarix</h2>
@@ -69,7 +84,27 @@ function parse(s){let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 function save(){localStorage.setItem(KEY,JSON.stringify(records))}
 function nice(s){return parse(s).toLocaleDateString('uz-UZ',{day:'numeric',month:'long',year:'numeric'})}
 function monthName(d){return d.toLocaleDateString('uz-UZ',{month:'long',year:'numeric'})}
+const PKEY='ish-kunlarim-paid-v1';
+let paid=[];
+try{paid=JSON.parse(localStorage.getItem(PKEY)||'[]');if(!Array.isArray(paid))paid=[]}catch(e){paid=[]}
+const lastPaid=()=>paid.length?paid[paid.length-1]:'';
+function renderPay(){
+ const last=lastPaid(), t=iso(now);
+ const open=Object.entries(records).filter(([k])=>k>last&&k<=t);
+ const f=open.filter(x=>x[1]==='full').length, h=open.filter(x=>x[1]==='half').length;
+ let head='Hali ish haqi belgilanmagan.';
+ if(last){const n=parse(last);n.setDate(n.getDate()+1);head=`Olingan: <b>${nice(last)}</b> gacha<br>Yangi hisob: <b>${nice(iso(n))}</b> dan`}
+ $('payInfo').innerHTML=`${head}<br>Hali olinmagan: <b>${f}</b> to‘liq kun, <b>${h}</b> yarim kun`;
+ $('payDate').max=t;
+ if(!$('payDate').value)$('payDate').value=t;
+ $('payList').innerHTML=paid.map((d,i)=>`<div class="entry"><div><strong>${nice(d)} gacha</strong><small>ish haqi olingan</small></div>${i===paid.length-1?'<button class="del" id="payDel">Bekor qilish</button>':''}</div>`).reverse().join('');
+ const del=$('payDel');
+ if(del)del.onclick=()=>{if(!confirm('Oxirgi belgini bekor qilasizmi?'))return;paid.pop();localStorage.setItem(PKEY,JSON.stringify(paid));render()};
+}
 function render(){
+ renderPay();
+ $('dateInput').max=iso(now);
+ $('next').disabled=view>=new Date(now.getFullYear(),now.getMonth(),1);
  $('todayLabel').textContent=now.toLocaleDateString('uz-UZ',{day:'numeric',month:'short'}).toUpperCase();
  $('monthTitle').textContent=monthName(view);
  $('dateInput').value=selected;
@@ -89,18 +124,25 @@ function render(){
   else if(i>=start+days){day=i-start-days+1;d=new Date(view.getFullYear(),view.getMonth()+1,day);inMonth=false}
   else{day=i-start+1;d=new Date(view.getFullYear(),view.getMonth(),day)}
   const key=iso(d), status=records[key]||'';
-  cells+=`<button class="day ${inMonth?'':'muted'} ${status} ${key===selected?'chosen':''} ${key===iso(now)?'today':''}" data-date="${key}">${day}</button>`;
+  cells+=`<button class="day ${inMonth?'':'muted'} ${status} ${key===selected?'chosen':''} ${status&&key<=lastPaid()?'paid':''} ${key===iso(now)?'today':''}" data-date="${key}" ${key>iso(now)?'disabled':''}>${day}</button>`;
  }
  $('calendar').innerHTML=cells;
  const entries=Object.keys(records).filter(k=>k.startsWith(`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}-`)).sort((a,b)=>b.localeCompare(a));
  const labels={full:'To‘liq ishladim',half:'Yarim kun ishladim',off:'Dam oldim'};
  $('history').innerHTML=entries.length?entries.map(k=>`<div class="entry"><div><strong>${nice(k)}</strong><small>${parse(k).toLocaleDateString('uz-UZ',{weekday:'long'})}</small></div><span class="pill ${records[k]}">${labels[records[k]]}</span></div>`).join(''):'<div class="empty">Bu oy uchun hali belgi qo‘yilmagan.</div>';
 }
-$('dateInput').addEventListener('change',e=>{if(!e.target.value)return;selected=e.target.value;view=new Date(parse(selected).getFullYear(),parse(selected).getMonth(),1);render()});
-document.querySelectorAll('.action').forEach(b=>b.addEventListener('click',()=>{records[selected]=b.dataset.status;save();render()}));
-$('calendar').addEventListener('click',e=>{let b=e.target.closest('[data-date]');if(!b)return;selected=b.dataset.date;view=new Date(parse(selected).getFullYear(),parse(selected).getMonth(),1);render()});
+$('dateInput').addEventListener('change',e=>{if(!e.target.value)return;if(e.target.value>iso(now)){render();return}selected=e.target.value;view=new Date(parse(selected).getFullYear(),parse(selected).getMonth(),1);render()});
+document.querySelectorAll('.action').forEach(b=>b.addEventListener('click',()=>{if(selected>iso(now))return;records[selected]=b.dataset.status;save();render()}));
+$('calendar').addEventListener('click',e=>{let b=e.target.closest('[data-date]');if(!b||b.disabled)return;selected=b.dataset.date;view=new Date(parse(selected).getFullYear(),parse(selected).getMonth(),1);render()});
 $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);selected=iso(view);render()};
-$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);selected=iso(view);render()};
+$('next').onclick=()=>{if($('next').disabled)return;view=new Date(view.getFullYear(),view.getMonth()+1,1);selected=iso(view);render()};
+$('payBtn').onclick=()=>{
+ const v=$('payDate').value,m=$('payMsg');m.textContent='';
+ if(!v)return;
+ if(v>iso(now)){m.textContent='Kelajak sanasini belgilab bo‘lmaydi.';return}
+ if(v<=lastPaid()){m.textContent='Bu sanagacha allaqachon belgilangan.';return}
+ paid.push(v);localStorage.setItem(PKEY,JSON.stringify(paid));render();
+};
 render();
 </script>
 </body>
